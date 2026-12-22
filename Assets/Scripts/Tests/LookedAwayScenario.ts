@@ -29,6 +29,11 @@ export class LookedAwayScenario extends Scenario {
       expect(s.marker.visible).toBe(true);
       expect(distance(drawnAt(s.marker), p.view.last?.lookedAway?.position as V3) < 0.1).toBe(true);
       expect(p.wordsInView()).toBe(true);
+      // Looking away leaves ghosts that were not watched, after ones that were.
+      const watched = s.ghosts.filter((g) => g.visible).map((g) => g.watched);
+      expect(watched.length >= 7 && watched.length <= 9).toBe(true);
+      expect(watched[0]).toBe(true);
+      expect(watched[watched.length - 1]).toBe(false);
 
       // It stays until the next pinch, and the words stay inside the view wherever the head goes.
       for (const at of [drawnAt(s.marker), SPOT, v3(-80, -60, -450)]) {
@@ -36,11 +41,12 @@ export class LookedAwayScenario extends Scenario {
         await p.wait(0.35);
         expect(s.unwatched.visible).toBe(true);
         expect(p.wordsInView()).toBe(true);
+        expect(p.overWords()).toBe("");
       }
       p.lookAt(SPOT);
       await p.pinch();
       expect(p.title).toBe("Look at the spot");
-      expect(s.watched.visible || s.unwatched.visible || s.marker.visible).toBe(false);
+      expect(s.watched.visible || s.unwatched.visible || s.marker.visible || s.ghosts.some((g) => g.visible)).toBe(false);
     });
   }
 }

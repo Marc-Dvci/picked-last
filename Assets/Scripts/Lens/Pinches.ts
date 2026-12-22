@@ -4,7 +4,8 @@
 import { InteractorInputType, InteractorTriggerType } from "InteractionKit.lspkg/Core/Interactor/Interactor";
 import { IK } from "InteractionKit.lspkg/IK";
 import type { Palms } from "../Core/Hands";
-import { V3, v3 } from "../Core/Vec3";
+import { V3, mid, v3 } from "../Core/Vec3";
+import type { Blob } from "./View";
 
 export type Source = "left" | "right" | "mouse";
 
@@ -15,6 +16,9 @@ export interface Pinch {
 
 /** Seconds a holding hand may be lost before the ball goes back. */
 const LOST = 0.5;
+/** Half as thick as a finger, and as the flesh over a bone of the palm, cm. */
+const FINGER = 1.1;
+const PALM = 2;
 
 const plain = (p: vec3 | null): V3 | null => (p ? v3(p.x, p.y, p.z) : null);
 
@@ -32,13 +36,21 @@ export class Pinches {
     return source === "mouse" ? null : plain(IK.HandInputData.getHand(source).getPalmCenter());
   }
 
-  /** Palm, wrist and fingertip of each tracked hand: what the words must not cover. */
-  covered(): V3[] {
-    const out: V3[] = [];
+  /** The outline of each tracked hand, as balls along the palm, the thumb and every finger: what the words keep clear of. */
+  outline(): Blob[] {
+    const out: Blob[] = [];
     for (const side of ["left", "right"] as const) {
       const hand = IK.HandInputData.getHand(side);
       if (!hand.isTracked()) continue;
-      for (const p of [hand.getPalmCenter(), hand.wrist.position, hand.middleTip.position]) if (p) out.push(v3(p.x, p.y, p.z));
+      for (const finger of [hand.thumbFinger, hand.indexFinger, hand.middleFinger, hand.ringFinger, hand.pinkyFinger]) {
+        let from = plain(hand.wrist.position) as V3;
+        finger.forEach((joint, i) => {
+          const to = plain(joint.position) as V3;
+          const r = i < 2 ? PALM : FINGER;
+          out.push({ at: mid(from, to), r }, { at: to, r });
+          from = to;
+        });
+      }
     }
     return out;
   }

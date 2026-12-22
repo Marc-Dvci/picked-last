@@ -22,6 +22,7 @@ export class BeforeScenario extends Scenario {
         expect(f.ringSeen || f.ringOnWayOut).toBe(false);
         expect(p.title).toBe(n % 2 ? "Caught" : "Missed");
         expect(p.detail).toBe("");
+        expect(p.overWords()).toBe("");
         expect(s.watched.visible || s.unwatched.visible || s.marker.visible).toBe(false);
         p.lookAt(SPOT);
         await p.pinch();

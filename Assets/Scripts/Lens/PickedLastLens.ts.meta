@@ -70,7 +70,7 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Look"}'
     - '// @input Asset.Material flat {"hint":"Unlit, alpha blended, two sided: spot, ring, path, arrow"}'
-    - '// @input Asset.Material rubber {"hint":"Lit and matt: the ball"}'
+    - '// @input Asset.Material rubber {"hint":"Unlit, with the brightness texture: the ball"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Tests only"}'
     - '// @input bool headOverride {"hint":"Use the pose below instead of the real head"}'

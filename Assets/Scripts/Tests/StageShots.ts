@@ -10,10 +10,12 @@ export class StageShots extends Scenario {
   async run(): Promise<void> {
     await play(async (p) => {
       const lens = p.lens;
-      const shot = async (name: string, at?: V3): Promise<void> => {
+      // `settle` lets the small motions end before the clock stops; 0 catches the Lens as it is.
+      const shot = async (name: string, at?: V3, settle = 0.3): Promise<void> => {
+        if (at) p.lookAt(at);
+        await p.wait(settle);
         const speed = lens.clockSpeed;
         lens.clockSpeed = 0;
-        if (at) p.lookAt(at);
         for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
           const o = global.scene.getRootObject(i);
           if (o.name === "LeafDebugUICamera") o.enabled = false;
@@ -21,7 +23,7 @@ export class StageShots extends Scenario {
         await p.wait(0.3);
         const h = (LeafHandInteractor.get("left") as any).handWrapper.handVisuals;
         print("[Test] hand " + name + " tracked " + p.hands.palm("left") + " available " + h._isHandAvailable + " visible " + h._isVisible + " mesh " + (h._handMeshFull ? h._handMeshFull.sceneObject.enabled + " " + h._handMeshFull.enabled + " " + h._handMeshFull.getSceneObject().getTransform().getWorldPosition() : "none"));
-        print("[Shot] " + name + " " + lens.headYaw.toFixed(2) + " " + lens.headPitch.toFixed(2) + " in=" + p.wordsInView());
+        print("[Shot] " + name + " " + lens.headYaw.toFixed(2) + " " + lens.headPitch.toFixed(2) + " in=" + p.wordsInView() + (p.overWords() ? ",behind-" + p.overWords().replace(" ", "-") : ""));
         await p.wait(0.9);
         lens.clockSpeed = speed;
       };
@@ -30,10 +32,10 @@ export class StageShots extends Scenario {
       p.rest();
       p.lookAt(v3(0, 0, -500));
       await shot("ready");
-      await p.begin("training");
+      await p.begin("training", 2.5);
       p.rest();
       await p.until("half", () => p.view.spotFill >= 0.5);
-      await shot("spot_half");
+      await shot("spot_half", undefined, 0);
       await p.face();
       // The ball coming back with its ring, then both hands on it.
       let taken = false;
@@ -43,7 +45,7 @@ export class StageShots extends Scenario {
         const b = p.view.ball;
         if (p.view.phase === "flying" && b && b.leg === "back" && b.untilCatch < 0.75) {
           taken = true;
-          await shot("ball_back");
+          await shot("ball_back", undefined, 0);
         }
       }
       await flying;
@@ -66,7 +68,7 @@ export class StageShots extends Scenario {
       await p.pinch();
       p.rest();
       await p.until("fill", () => p.view.spotFill > 0.3);
-      await shot("real");
+      await shot("real", undefined, 0);
       lesson.throws.length = 0;
       const t = (part: "before" | "after", caught: boolean, followed: number): void => {
         lesson.throws.push({ part, level: -1, caught, hold: "none", followed, lookedAway: null, handGap: null });
@@ -75,7 +77,7 @@ export class StageShots extends Scenario {
       for (const c of [true, true, false, true, true]) t("after", c, 0.92);
       lesson.part = "results";
       await nextFrame();
-      await shot("results", SPOT);
+      await shot("results", SPOT, 0.9);
     });
   }
 }

@@ -2,8 +2,9 @@
 
 import { Scenario } from "Leaf.lspkg/Scenarios/scenario/Scenario";
 import { expect } from "Leaf.lspkg/Utils/common/Expect";
-import { add, distance, v3 } from "../Core/Vec3";
-import { CATCH, SPOT, drawnAt, follow, play, report } from "./Player";
+import { nextFrame } from "Leaf.lspkg/Utils/common/Utils";
+import { add, distance, scale, sub, v3 } from "../Core/Vec3";
+import { CATCH, EYE, SPOT, drawnAt, follow, play, report } from "./Player";
 
 @component
 export class TwoHandCatchScenario extends Scenario {
@@ -26,12 +27,53 @@ export class TwoHandCatchScenario extends Scenario {
       expect(p.title).toBe("Caught");
       expect(p.detail).toBe("You followed it all the way in.");
       expect(p.wordsInView()).toBe(true);
+      // The words are above the ball, and nothing is over them: no hand, no ball, no path.
+      expect(p.overWords()).toBe("");
+      expect(p.wordsAbove(drawnAt(s.ball))).toBe(true);
+      // Seven to nine ghosts of the ball's true size, all watched, the near ones fainter than the far ones.
+      const ghosts = s.ghosts.filter((g) => g.visible);
+      expect(ghosts.length >= 7 && ghosts.length <= 9).toBe(true);
+      expect(ghosts.every((g) => g.watched)).toBe(true);
+      for (const g of ghosts) {
+        expect(Math.abs(g.transform.getWorldScale().x - 7) < 0.01).toBe(true);
+        expect(distance(g.at, drawnAt(s.ball)) > 14).toBe(true);
+        expect(g.opacity < 0.9).toBe(distance(g.at, EYE) < 85);
+      }
       const ball = drawnAt(s.ball);
       expect(distance(ball, CATCH) < 15).toBe(true);
       await p.wait(0.3);
       expect(distance(ball, drawnAt(s.ball)) < 0.01).toBe(true);
       expect(s.watched.visible).toBe(true);
       expect(s.unwatched.visible).toBe(false);
+      // A hand that comes over the words sends them somewhere clear.
+      const c = p.lens.words.corners();
+      const middle = scale(add(c[0], c[3]), 0.5);
+      p.hands.place("right", add(EYE, scale(sub(middle, EYE), 0.8)));
+      const over: string[] = [];
+      for (let t = 0; t < 0.5; t += getDeltaTime()) {
+        await nextFrame();
+        over.push(p.overWords());
+      }
+      print("[Test] 3: over the words " + JSON.stringify(over));
+      expect(over.includes("right hand")).toBe(true);
+      expect(p.overWords()).toBe("");
+      expect(p.wordsInView()).toBe(true);
+
+      // The ball may come back up to 16 cm to either side: the words find a clear place each time.
+      p.lens.clockSpeed = 2.5;
+      for (const [chance, side] of [[0, -16], [1, 16]]) {
+        p.lens.randomValue = chance;
+        p.lookAt(SPOT);
+        await p.pinch();
+        await p.face();
+        await p.throwBall(follow, v3(side, 0, 0));
+        expect(p.title).toBe("Caught");
+        expect(p.overWords()).toBe("");
+        expect(p.wordsAbove(drawnAt(s.ball))).toBe(true);
+        expect(p.wordsInView()).toBe(true);
+      }
+      p.lens.clockSpeed = 1;
+      p.lens.randomValue = 0.5;
 
       // One hand is not a catch: the left one stays down.
       p.lookAt(SPOT);

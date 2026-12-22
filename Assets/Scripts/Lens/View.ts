@@ -57,39 +57,78 @@ export function inView(head: Head, p: V3, share = 1): boolean {
 
 /** The nearest place where a box of this size is wholly inside the view. */
 export function keepInside(x: number, y: number, box: Size): { x: number; y: number } {
-  const mx = Math.max(0, HALF_WIDTH * SAFE - box.w / 2);
-  const my = Math.max(0, HALF_HEIGHT * SAFE - box.h / 2);
+  const { mx, my } = roomFor(box);
   return { x: Math.max(-mx, Math.min(mx, x)), y: Math.max(-my, Math.min(my, y)) };
 }
 
-/** Where a box goes beside a point, clear of the ball, the hands and the path. Returns the offset from the point. */
-export function beside(
-  at: { x: number; y: number },
-  gap: number,
+/** How far from the middle of the view the middle of a box may go. */
+function roomFor(box: Size): { mx: number; my: number } {
+  return { mx: Math.max(0, HALF_WIDTH * SAFE - box.w / 2), my: Math.max(0, HALF_HEIGHT * SAFE - box.h / 2) };
+}
+
+/** A ball in the room: part of a hand, the ball itself, a ghost, a point of the path. */
+export interface Blob {
+  at: V3;
+  r: number;
+}
+
+/** The same ball as it falls in the view. */
+export interface Circle {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/** The balls that show in the view, as circles. */
+export function outlines(head: Head, blobs: Blob[]): Circle[] {
+  const out: Circle[] = [];
+  for (const b of blobs) {
+    const s = seen(head, b.at);
+    if (s.depth < 5) continue;
+    const r = (100 * b.r) / s.depth;
+    if (Math.abs(s.x) - r < HALF_WIDTH && Math.abs(s.y) - r < HALF_HEIGHT) out.push({ x: s.x, y: s.y, r });
+  }
+  return out;
+}
+
+/** How far the circles reach into a box, added up; 0 when it is clear of them all by `margin`. */
+export function overlap(x: number, y: number, box: Size, circles: Circle[], margin: number): number {
+  let sum = 0;
+  for (const c of circles) {
+    const dx = Math.max(0, Math.abs(c.x - x) - box.w / 2);
+    const dy = Math.max(0, Math.abs(c.y - y) - box.h / 2);
+    const into = c.r + margin - Math.sqrt(dx * dx + dy * dy);
+    if (into > 0) sum += into;
+  }
+  return sum;
+}
+
+/** From one tried place to the next, view coordinates. */
+const TRY = 2;
+
+/**
+ * The cheapest place in the view for a box that is clear of the circles by `margin`, and by more where there is room;
+ * the least covered place when none is clear.
+ */
+export function clearPlace(
   box: Size,
-  avoid: { x: number; y: number; r: number }[],
-  path: { x: number; y: number }[],
-): { x: number; y: number } {
-  const dx = gap + box.w / 2;
-  const dy = gap + box.h / 2;
-  const tries: [number, number][] = [[dx, 0], [-dx, 0]];
-  for (const k of [1, 1.8, 2.6]) tries.push([dx, dy * k], [-dx, dy * k], [dx, -dy * k], [-dx, -dy * k], [0, dy * k], [0, -dy * k]);
-  let best = { x: dx, y: 0 };
-  let least = Infinity;
-  for (const [ox, oy] of tries) {
-    const p = keepInside(at.x + ox, at.y + oy, box);
-    /** How far a circle reaches into the box. */
-    const into = (c: { x: number; y: number }, r: number): number => {
-      const ex = Math.max(0, Math.abs(c.x - p.x) - box.w / 2);
-      const ey = Math.max(0, Math.abs(c.y - p.y) - box.h / 2);
-      return Math.max(0, r - Math.hypot(ex, ey));
-    };
-    let cost = 0.2 * Math.hypot(p.x - at.x, p.y - at.y) + 20 * into(at, gap * 0.8);
-    for (const a of avoid) cost += 6 * into(a, a.r);
-    for (const q of path) if (into(q, 0.8) > 0) cost += 1.5;
-    if (cost < least) {
-      least = cost;
-      best = { x: p.x - at.x, y: p.y - at.y };
+  circles: Circle[],
+  margin: number,
+  cost: (x: number, y: number) => number,
+): { x: number; y: number; covered: number; cost: number } {
+  const { mx, my } = roomFor(box);
+  const nx = Math.max(1, Math.ceil(mx / TRY));
+  const ny = Math.max(1, Math.ceil(my / TRY));
+  let best = { x: 0, y: 0, covered: Infinity, cost: Infinity };
+  for (let i = -nx; i <= nx; i++) {
+    for (let j = -ny; j <= ny; j++) {
+      const x = (i / nx) * mx;
+      const y = (j / ny) * my;
+      const own = cost(x, y);
+      if (own >= best.cost) continue;
+      const covered = overlap(x, y, box, circles, margin);
+      const total = own + (covered > 0 ? 1000 + 10 * covered : Math.min(1.5, 0.4 * overlap(x, y, box, circles, 3 * margin)));
+      if (total < best.cost) best = { x, y, covered, cost: total };
     }
   }
   return best;

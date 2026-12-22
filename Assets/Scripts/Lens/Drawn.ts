@@ -4,7 +4,7 @@ import { MeshData } from "./Shapes";
 
 const LAYOUT = [
   { name: "position", components: 3 },
-  { name: "normal", components: 3, normalized: true },
+  { name: "texture0", components: 2 },
 ];
 
 /** "#RRGGBB" as a colour. */
@@ -52,9 +52,22 @@ export class Drawn {
     this.material.mainPass.baseColor = new vec4(c.x, c.y, c.z, a);
   }
 
-  /** Light a lit material gives off by itself. */
-  glow(color: vec3): void {
-    (this.material.mainPass as unknown as { Port_Emissive_N006: vec3 }).Port_Emissive_N006 = color;
+  /** Hides what is drawn later behind it. For shapes with no see-through part. */
+  solid(): this {
+    this.material.mainPass.depthWrite = true;
+    return this;
+  }
+
+  /** Adds its colour to what is behind it, and covers nothing. */
+  adding(): this {
+    this.material.mainPass.blendMode = BlendMode.Add;
+    return this;
+  }
+
+  /** Shows through whatever stands in front of it. */
+  onTop(): this {
+    this.material.mainPass.depthTest = false;
+    return this;
   }
 
   set(data: MeshData): void {

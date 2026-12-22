@@ -4,20 +4,36 @@
 import { Lesson, LessonView, Level, TEST_THROWS } from "../Core/Lesson";
 import type { Place } from "../Core/Lesson";
 import { STAND_AT, Standing, Wall, standing } from "../Core/Standing";
-import { V3, add, distance, scale, v3 } from "../Core/Vec3";
+import { V3, add, angleDeg, distance, dot, scale, sub, v3 } from "../Core/Vec3";
 import { Pinches, Source } from "./Pinches";
 import { RealBallButtons } from "./RealBallButtons";
-import { RESULT_RADIUS, RESULT_ROWS, Scenery } from "./Scenery";
-import { Head, beside, headAt, inView, seen } from "./View";
+import { RESULTS_HIGH, Scenery } from "./Scenery";
+import { Blob, Circle, Head, clearPlace, headAt, inView, outlines, overlap, seen, unseen } from "./View";
 import { WallFinder } from "./WallFinder";
-import { Words, toVec } from "./Words";
+import { WRAPS, Words } from "./Words";
 
-/** Where the ball waits before a hand takes it, from the eyes: towards the wall, to the right, down. Within reach. */
-const READY = { ahead: 62, right: 6, down: 9 };
+/**
+ * Where the ball waits before a hand takes it, from the eyes: towards the wall, to the right, down. At arm's length,
+ * where a right hand would hold it, as low and as far to the right as the view of someone facing the spot allows.
+ */
+const READY = { ahead: 68, right: 10.8, down: 10.4 };
 /** From the edge of the spot to the words, cm at 2 m. */
 const WORDS_GAP = 4;
 /** With no spot to sit beside, the words keep the place they have beside the first one. */
 const FIRST_SPOT = 24;
+/** From the words of the results to the rows of balls, cm at 2 m. */
+const RESULTS_GAP = 6;
+
+/** Air between the words and what they keep clear of, view coordinates: when a place is chosen, and before it is given up. */
+const CLEAR = 0.7;
+const STILL_CLEAR = 0.2;
+/** Seconds something may cover the words before they move away from it. */
+const PATIENCE = 0.12;
+/** The edge of the view may push the words this far from their place, view coordinates, and the head is still below this speed, degrees/s. */
+const PUSHED = 3;
+const STILL = 15;
+/** Pictures hang at eye level or lower: from this far below the spot upwards the wall is taken to be plain, cm. */
+const PLAIN_FROM = 34;
 
 /** Longest step the lesson takes at once, s, so the ball cannot jump through the hands in a slow frame. */
 const STEP = 1 / 60;
@@ -42,7 +58,7 @@ export class PickedLastLens extends BaseScriptComponent {
   flat!: Material;
 
   @input
-  @hint("Lit and matt: the ball")
+  @hint("Unlit, with the brightness texture: the ball")
   rubber!: Material;
   @ui.group_end
 
@@ -93,11 +109,15 @@ export class PickedLastLens extends BaseScriptComponent {
   private ready: V3 = v3(0, 0, 0);
   /** The level of the ball in the air: the lesson may move on a level the moment it lands. */
   private thrown: Level | null = null;
-  /** From the mark or the ball to the words, in view coordinates: where they are and where they are going. */
-  private offset: { x: number; y: number } | null = null;
-  private room: { x: number; y: number } = { x: 0, y: 0 };
-  private pointSeen = false;
+  /** After a throw: where the words stand in the room, and for how long something has covered them. */
+  private placed: V3 | null = null;
+  private coveredFor = 0;
+  /** Whether what they are about was in view when they were put there. */
+  private besideIt = false;
+  private facedLast: V3 = v3(0, 0, 0);
   private floating: V3 | null = null;
+  /** Seconds the results have been up. */
+  private resultsFor = 0;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.begin());
@@ -125,7 +145,7 @@ export class PickedLastLens extends BaseScriptComponent {
     this.place = null;
     this.held = null;
     this.thrown = null;
-    this.offset = null;
+    this.placed = null;
     this.scenery.hideAll();
     this.buttons.hide();
     this.words.hide();
@@ -142,6 +162,7 @@ export class PickedLastLens extends BaseScriptComponent {
     const pinches = this.pinches.poll(dt);
     if (this.lesson) this.teach(this.lesson, pinches, dt * this.clockSpeed);
     else this.findPlace(pinches.some((p) => p.started));
+    this.words.tick(dt * this.clockSpeed);
   }
 
   private readHead(): Head {
@@ -170,8 +191,8 @@ export class PickedLastLens extends BaseScriptComponent {
       this.teach(this.lesson, [], 0);
       return;
     }
-    this.words.say(s.title, s.detail);
-    this.words.onWall(s.place.spot, s.place.toWall, this.wordsGap(FIRST_SPOT, s.distance), s.distance);
+    this.words.say(s.title, s.detail, true);
+    this.words.onWall(s.place.spot, s.place.toWall, 0, s.distance);
   }
 
   private findWall(): Wall | null {
@@ -189,8 +210,8 @@ export class PickedLastLens extends BaseScriptComponent {
     if (!this.floating || !inView(this.head, this.floating, 0.7)) this.floating = add(eye, scale(forward, STAND_AT));
     this.stand = null;
     const far = standing(eye, { point: add(eye, scale(forward, 10 * STAND_AT)), normal: scale(forward, -1) });
-    this.words.say(far.title, "");
-    this.words.near(this.head, this.floating, { x: 0, y: 0 });
+    this.words.say(far.title, "", true);
+    this.words.at(this.head, this.floating);
   }
 
   // The lesson.
@@ -232,7 +253,7 @@ export class PickedLastLens extends BaseScriptComponent {
   private setReady(): void {
     this.held = null;
     this.thrown = null;
-    this.offset = null;
+    this.placed = null;
     if (!this.place) return;
     const w = this.place.toWall;
     const e = this.head.eye;
@@ -247,9 +268,10 @@ export class PickedLastLens extends BaseScriptComponent {
     const flying = view.phase === "flying";
     const back = flying && view.ball !== null && view.ball.leg !== "out";
     const level = this.thrown ?? view.level;
+    s.run(dt);
 
-    if (view.ball && !aiming) s.showBall(view.ball.position, level.ballRadius, flying ? dt * 5 * level.pace : 0);
-    else if (this.hasBall(lesson)) s.showBall(this.held ? this.heldAt : this.ready, level.ballRadius, 0);
+    if (view.ball && !aiming) s.showBall(view.ball.position, level.ballRadius, flying ? dt * 5 * level.pace : 0, eye);
+    else if (this.hasBall(lesson)) s.showBall(this.held ? this.heldAt : this.ready, level.ballRadius, 0, eye);
     else s.ball.visible = false;
 
     if (aiming && level.spot > 0) s.showSpot(place.spot, place.toWall, level.spot, view.spotFill);
@@ -262,8 +284,9 @@ export class PickedLastLens extends BaseScriptComponent {
     else s.arrow.visible = false;
 
     const taught = view.phase === "shown" && view.part === "training";
-    if (landed && taught && view.trace) s.showPath(view.trace);
-    if (!taught) s.watched.visible = s.unwatched.visible = false;
+    if (landed && taught && view.trace && view.ball) s.showPath(view.trace, level.ballRadius, view.ball.position, eye);
+    else if (taught) s.facePath(eye);
+    else s.hidePath();
     const mark = taught && view.last && view.last.lookedAway ? view.last.lookedAway.position : null;
     if (mark) s.showMarker(mark, eye);
     else s.marker.visible = false;
@@ -271,10 +294,11 @@ export class PickedLastLens extends BaseScriptComponent {
     if (view.part === "real") this.buttons.show(eye, place.toWall);
     else this.buttons.hide();
 
-    if (view.part === "results") this.drawResults(lesson, view);
+    if (view.part === "results") this.drawResults(lesson, view, dt);
     else {
       s.results.enabled = false;
-      this.drawWords(view, level, mark);
+      this.resultsFor = 0;
+      this.drawWords(view, level, mark, dt);
     }
   }
 
@@ -282,60 +306,103 @@ export class PickedLastLens extends BaseScriptComponent {
     return ((spot / 2 + WORDS_GAP) * far) / STAND_AT;
   }
 
-  private drawWords(view: LessonView, level: Level, mark: V3 | null): void {
+  private drawWords(view: LessonView, level: Level, mark: V3 | null, dt: number): void {
     const place = this.place as Place;
     const changed = this.words.say(view.title, view.detail);
     if (view.phase === "aim") {
       const far = Math.abs(distance(v3(place.spot.x, 0, place.spot.z), v3(this.head.eye.x, 0, this.head.eye.z)));
       this.words.onWall(place.spot, place.toWall, this.wordsGap(level.spot || FIRST_SPOT, STAND_AT), Math.max(100, far));
     } else if (view.phase === "shown" && view.ball) {
-      const point = mark ?? view.ball.position;
-      const visible = inView(this.head, point);
-      if (changed || !this.offset || visible !== this.pointSeen) {
-        this.pointSeen = visible;
-        // Out of view, the words wait at the edge nearest to the point.
-        this.room = visible ? this.findRoom(point, view, level, mark !== null) : { x: 0, y: 0 };
-        if (changed || !this.offset) this.offset = { ...this.room };
+      if (changed) this.placed = null;
+      const things = outlines(this.head, this.inTheWay(view, view.ball.position, level));
+      const nearIt = inView(this.head, mark ?? view.ball.position);
+      if (!this.placed || (dt > 0 && this.mustMove(this.placed, things, nearIt, dt))) {
+        this.coveredFor = 0;
+        this.besideIt = nearIt;
+        this.placed = this.findRoom(view, view.ball.position, mark, things);
+        this.words.fadeIn();
       }
-      const k = Math.min(1, getDeltaTime() * 10);
-      this.offset.x += (this.room.x - this.offset.x) * k;
-      this.offset.y += (this.room.y - this.offset.y) * k;
-      this.words.near(this.head, point, this.offset);
+      this.facedLast = this.head.forward;
+      this.words.at(this.head, this.placed);
     }
   }
 
-  /** Beside the mark or the ball, clear of the hands and the path. Chosen when it comes into view, so the words hold still. */
-  private findRoom(point: V3, view: LessonView, level: Level, marked: boolean): { x: number; y: number } {
-    const ball = (view.ball as { position: V3 }).position;
-    const at = seen(this.head, point);
-    const wide = (r: number, depth: number): number => (100 * r) / Math.max(20, depth);
-    const circle = (p: V3, r: number): { x: number; y: number; r: number } => {
-      const q = seen(this.head, p);
-      return { x: q.x, y: q.y, r: q.depth > 0 ? wide(r, q.depth) : 0 };
+  /** The words keep still until something covers them, or the head comes to rest where they are out of place. */
+  private mustMove(placed: V3, things: Circle[], nearIt: boolean, dt: number): boolean {
+    const p = this.words.inside(this.head, placed);
+    this.coveredFor = overlap(p.x, p.y, this.words.size, things, STILL_CLEAR) > 0 ? this.coveredFor + dt : 0;
+    if (this.coveredFor > PATIENCE) return true;
+    if (angleDeg(this.facedLast, this.head.forward) > STILL * dt) return false;
+    const s = seen(this.head, placed);
+    return (nearIt && !this.besideIt) || s.depth <= 0 || Math.hypot(s.x - p.x, s.y - p.y) > PUSHED;
+  }
+
+  /** What the words must never be behind: both hands, the ball, and the path when it shows. */
+  private inTheWay(view: LessonView, ball: V3, level: Level): Blob[] {
+    const out = this.pinches.outline();
+    out.push({ at: ball, r: level.ballRadius });
+    if (view.part === "training") out.push(...this.scenery.path);
+    return out;
+  }
+
+  /** The clear place nearest to what the words are about: above a caught ball, and over plain wall if there is a choice. */
+  private findRoom(view: LessonView, ball: V3, mark: V3 | null, things: Circle[]): V3 {
+    const about = seen(this.head, this.subject(view, ball, mark));
+    const caught = view.last !== null && view.last.caught;
+    const high = seen(this.head, ball).y;
+    const pictures = this.overPictures();
+    let best = { x: 0, y: 0, covered: Infinity, cost: Infinity };
+    let width = WRAPS[0];
+    for (const w of WRAPS) {
+      const box = this.words.fit(w);
+      const p = clearPlace(box, things, CLEAR, (x, y) => {
+        const dx = Math.max(0, Math.abs(about.x - x) - box.w / 2);
+        const dy = Math.max(0, Math.abs(about.y - y) - box.h / 2);
+        const low = y - box.h / 2;
+        // On few lines and to the right of it, all else being equal.
+        return 0.6 * box.lines + 0.3 * Math.sqrt(dx * dx + dy * dy) + (x < about.x ? 0.5 : 0) + (caught && low < high ? 12 : 0) + pictures(x, low);
+      });
+      if (p.cost < best.cost) {
+        best = p;
+        width = w;
+      }
+    }
+    this.words.wrap(width);
+    return unseen(this.head, best.x, best.y, Math.max(45, Math.min(200, about.depth)));
+  }
+
+  /** The place where the wearer looked away, or the ball; when that is out of view, the end of the path that is in it. */
+  private subject(view: LessonView, ball: V3, mark: V3 | null): V3 {
+    const path = view.trace ? view.trace.samples.map((s) => s.position) : [];
+    for (const p of [mark ?? ball, ...path.reverse()]) if (inView(this.head, p)) return p;
+    return add(this.head.eye, scale(this.head.forward, 80));
+  }
+
+  /** For a point of the view: 0 on the plain part of the wall, and growing as it falls lower where pictures hang. */
+  private overPictures(): (x: number, y: number) => number {
+    const { spot, toWall } = this.place as Place;
+    const { eye, forward, right, up } = this.head;
+    const far = dot(sub(spot, eye), toWall);
+    const edge = spot.y - PLAIN_FROM - eye.y;
+    const [f, r, u] = [dot(forward, toWall), dot(right, toWall) / 100, dot(up, toWall) / 100];
+    return (x, y) => {
+      const ahead = f + r * x + u * y;
+      if (ahead < 0.01) return 0;
+      const low = edge - ((forward.y + (up.y / 100) * y) * far) / ahead;
+      return low > 0 ? 6 + 0.1 * low : 0;
     };
-    const avoid = this.pinches.covered().map((p) => circle(p, 5));
-    avoid.push(circle(ball, level.ballRadius));
-    const path: { x: number; y: number }[] = [];
-    if (view.part === "training" && view.trace) {
-      for (const q of view.trace.samples) {
-        const p = seen(this.head, q.position);
-        if (p.depth > 0) path.push(p);
-      }
-    }
-    return beside(at, wide(marked ? 3.2 : level.ballRadius, at.depth) + 1.6, this.words.size, avoid, path);
   }
 
-  private drawResults(lesson: Lesson, view: LessonView): void {
+  private drawResults(lesson: Lesson, view: LessonView, dt: number): void {
     const place = this.place as Place;
     this.words.say(view.title, view.detail, true);
-    const k = STAND_AT / 100;
-    const rows = RESULT_ROWS + 2 * RESULT_RADIUS;
-    const gap = 5;
-    const words = this.words.size.h * k;
-    const top = place.spot.y + (words + gap + rows) / 2;
+    this.resultsFor += dt;
+    const words = (this.words.size.h * STAND_AT) / 100;
+    const top = place.spot.y + (words + RESULTS_GAP + RESULTS_HIGH) / 2;
     this.words.onWall(v3(place.spot.x, top - words / 2, place.spot.z), place.toWall, 0, STAND_AT);
     const caught = (part: "before" | "after"): boolean[] => lesson.throws.filter((t) => t.part === part).slice(0, TEST_THROWS).map((t) => t.caught);
-    this.scenery.showResults(v3(place.spot.x, top - words - gap - RESULT_RADIUS, place.spot.z), place.toWall, 1, [caught("before"), caught("after")]);
+    const middle = v3(place.spot.x, top - words - RESULTS_GAP - RESULTS_HIGH / 2, place.spot.z);
+    this.scenery.showResults(middle, place.toWall, [caught("before"), caught("after")], this.resultsFor);
   }
 
   private findCamera(): Transform {

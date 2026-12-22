@@ -3,11 +3,12 @@
 
 import { LeafHandInteractor } from "Leaf.lspkg/Interactors/interactor/LeafTwoHandInteractor";
 import { nextFrame } from "Leaf.lspkg/Utils/common/Utils";
+import { IK } from "InteractionKit.lspkg/IK";
 import type { LessonView, Part } from "../Core/Lesson";
-import { DEG, V3, add, distance, length, sub, v3 } from "../Core/Vec3";
+import { DEG, V3, add, distance, length, scale, sub, v3 } from "../Core/Vec3";
 import type { Drawn } from "../Lens/Drawn";
 import { PickedLastLens } from "../Lens/PickedLastLens";
-import { inView } from "../Lens/View";
+import { inView, seen } from "../Lens/View";
 import { HandDriver } from "./HandDriver";
 
 export const EYE = v3(0, 0, -300);
@@ -206,7 +207,54 @@ export class Player {
   wordsInView(): boolean {
     return this.lens.words.corners().every((p) => inView(this.lens.head, p));
   }
+
+  /** Whether the words are wholly higher in the view than a point. */
+  wordsAbove(p: V3): boolean {
+    const { head, words } = this.lens;
+    return words.corners().every((c) => seen(head, c).y > seen(head, p).y);
+  }
+
+  /** What touches the words as the wearer sees them: a bone of a hand, the drawn ball, a ghost or the line. "" when nothing does. */
+  overWords(): string {
+    const { head, words, scenery } = this.lens;
+    if (!words.object.enabled) return "no words";
+    const corners = words.corners().map((p) => seen(head, p));
+    const xs = corners.map((c) => c.x);
+    const ys = corners.map((c) => c.y);
+    const touches = (p: V3, r: number): boolean => {
+      const s = seen(head, p);
+      if (s.depth <= 0) return false;
+      const dx = Math.max(Math.min(...xs) - s.x, 0, s.x - Math.max(...xs));
+      const dy = Math.max(Math.min(...ys) - s.y, 0, s.y - Math.max(...ys));
+      return Math.hypot(dx, dy) < (100 * r) / s.depth;
+    };
+    for (const side of ["left", "right"] as const) {
+      const hand = IK.HandInputData.getHand(side);
+      if (!hand.isTracked()) continue;
+      // Along every bone, from the wrist to the tip of each finger.
+      for (const finger of [hand.thumbFinger, hand.indexFinger, hand.middleFinger, hand.ringFinger, hand.pinkyFinger]) {
+        let from = plain(hand.wrist.position);
+        for (const joint of finger) {
+          const to = plain(joint.position);
+          for (const k of [0, 0.25, 0.5, 0.75, 1]) if (touches(add(from, scale(sub(to, from), k)), FINGER)) return side + " hand";
+          from = to;
+        }
+      }
+    }
+    if (scenery.ball.visible && touches(drawnAt(scenery.ball), scenery.ball.transform.getWorldScale().x)) return "ball";
+    for (const g of scenery.ghosts) {
+      const p = g.transform.getWorldPosition();
+      if (g.visible && touches(plain(p), g.transform.getWorldScale().x)) return "ghost";
+    }
+    if (scenery.watched.visible || scenery.unwatched.visible) {
+      for (const p of this.view.trace?.samples ?? []) if (touches(p.position, 0.25)) return "line";
+    }
+    return "";
+  }
 }
+
+/** Half as thick as the thinnest finger, cm. */
+const FINGER = 0.8;
 
 /** Runs a scenario's steps, and always gives the Lens back afterwards. */
 export async function play(steps: (p: Player) => Promise<void>): Promise<void> {

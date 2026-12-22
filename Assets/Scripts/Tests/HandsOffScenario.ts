@@ -22,6 +22,16 @@ export class HandsOffScenario extends Scenario {
         expect(gap < 45).toBe(true);
         expect(p.lens.scenery.marker.visible).toBe(false);
         expect(p.wordsInView()).toBe(true);
+        expect(p.overWords()).toBe("");
+        // The head never left the ball, so no ghost says it did.
+        const ghosts = p.lens.scenery.ghosts.filter((g) => g.visible);
+        expect(ghosts.length >= 7).toBe(true);
+        expect(ghosts.some((g) => !g.watched) || p.lens.scenery.unwatched.visible).toBe(false);
+        // Clear as well when the wearer looks up at the path.
+        p.lookAt(v3(0, 0, -420));
+        await p.wait(0.3);
+        expect(p.overWords()).toBe("");
+        expect(p.wordsInView()).toBe(true);
         p.lookAt(SPOT);
         await p.pinch();
       }
