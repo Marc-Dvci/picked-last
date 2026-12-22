@@ -44,4 +44,4 @@
     -
       {}
   InputLines:
-    - "// @input string run {\"hint\":\"Scenario ids separated by commas, or 'all'\"}"
+    - "// @input string run {\"hint\":\"Scenario ids separated by commas, or 'all'. A second group after | runs in the second preview.\"}"

@@ -2,6 +2,7 @@
 // The Lens reads these hands through InteractionKit, exactly as it reads a wearer's tracked hands.
 
 import { LeafHandInteractor } from "Leaf.lspkg/Interactors/interactor/LeafTwoHandInteractor";
+import { VERTICAL_HAND_ROTATION } from "Leaf.lspkg/Interactors/interactor/handInput/Gestures";
 import { nextFrame } from "Leaf.lspkg/Utils/common/Utils";
 import { IK } from "InteractionKit.lspkg/IK";
 import { V3 } from "../Core/Vec3";
@@ -21,7 +22,15 @@ export class HandDriver {
   async cup(leftAt: V3, rightAt: V3, ms = 250): Promise<void> {
     const left = LeafHandInteractor.get("left").hand;
     const right = LeafHandInteractor.get("right").hand;
-    await Promise.all([left.makeGesture("relaxed", undefined, ms), right.makeGesture("relaxed", undefined, ms)]);
+    // LEAF loses a hand that leaves the preview camera, which a scenario cannot move. The hands here stay tracked.
+    for (const hand of [left, right]) hand.inFOV = () => true;
+    // LEAF turns a new hand upright over half a second; the palm must be measured after that, so finish the turn now.
+    await Promise.all([
+      left.setRotation(VERTICAL_HAND_ROTATION.left, ms),
+      right.setRotation(VERTICAL_HAND_ROTATION.right, ms),
+      left.makeGesture("relaxed", undefined, ms),
+      right.makeGesture("relaxed", undefined, ms),
+    ]);
     for (const side of ["left", "right"] as Side[]) {
       const at = toVec(side === "left" ? leftAt : rightAt);
       const hand = LeafHandInteractor.get(side).hand;

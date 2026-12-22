@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/1135f55e-aafb-4f58-a3a4-7b9f8ae8c532>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 5a4a96b8-97dc-4c6d-a2ab-45090af63f47
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 5a4a96b8-97dc-4c6d-a2ab-45090af63f47
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 0cd04bcd-87e5-4c22-ba7e-b00e97af6c4d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/0cd04bcd-87e5-4c22-ba7e-b00e97af6c4d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 9926f514-7c08-4f62-99c6-d15cbeb159be
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    clockSpeed: false
+    fixedRandom: false
+    flat: false
+    headEye: false
+    headOverride: false
+    headPitch: false
+    headYaw: false
+    randomValue: false
+    rubber: false
+    standInWall: false
+    useStandInWall: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - useStandInWall: true
+      standInWall: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      flat: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      rubber: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      headOverride: false
+      headEye: !<Vec3> {x: 0.000000, y: 0.000000, z: -300.000000}
+      headYaw: !<float> 0.000000
+      headPitch: !<float> 0.000000
+      fixedRandom: false
+      randomValue: 0.500000
+      clockSpeed: !<float> 1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"group_start", "label":"Wall"}'
+    - '// @input bool useStandInWall = true {"hint":"On: the plane of the Stand-in Wall object. Off: World Query straight ahead of the head."}'
+    - '// @input SceneObject standInWall {"hint":"Its position is a point on the wall; its +z side faces the room."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Look"}'
+    - '// @input Asset.Material flat {"hint":"Unlit, alpha blended, two sided: spot, ring, path, arrow"}'
+    - '// @input Asset.Material rubber {"hint":"Lit and matt: the ball"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Tests only"}'
+    - '// @input bool headOverride {"hint":"Use the pose below instead of the real head"}'
+    - '// @input vec3 headEye = {0,0,-300} {"hint":"Cm"}'
+    - '// @input float headYaw {"hint":"Degrees, right is positive"}'
+    - '// @input float headPitch {"hint":"Degrees, up is positive"}'
+    - '// @input bool fixedRandom {"hint":"The ball always comes back to the same side"}'
+    - '// @input float randomValue = 0.5 {"hint":"0 is far left, 0.5 the middle, 1 far right"}'
+    - "// @input float clockSpeed = 1 {\"hint\":\"How fast the lesson's clock runs; 1 is real time\"}"
+    - '// @ui {"widget":"group_end"}'
