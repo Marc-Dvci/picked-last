@@ -18,24 +18,13 @@ export class StageShots extends Scenario {
           const o = global.scene.getRootObject(i);
           if (o.name === "LeafDebugUICamera") o.enabled = false;
         }
-        await p.wait(0.5);
+        await p.wait(0.3);
         const h = (LeafHandInteractor.get("left") as any).handWrapper.handVisuals;
         print("[Test] hand " + name + " tracked " + p.hands.palm("left") + " available " + h._isHandAvailable + " visible " + h._isVisible + " mesh " + (h._handMeshFull ? h._handMeshFull.sceneObject.enabled + " " + h._handMeshFull.enabled + " " + h._handMeshFull.getSceneObject().getTransform().getWorldPosition() : "none"));
         print("[Shot] " + name + " " + lens.headYaw.toFixed(2) + " " + lens.headPitch.toFixed(2) + " in=" + p.wordsInView());
-        await p.wait(1.6);
+        await p.wait(0.9);
         lens.clockSpeed = speed;
       };
-      lens.headOverride = true;
-      await p.hands.cup(v3(-17, -30, -352), v3(17, -30, -352), 100);
-      p.cupAt(CATCH, 9);
-      await shot("h_a_nopinch", CATCH);
-      await p.pinch();
-      p.cupAt(CATCH, 9);
-      await shot("h_b_pinched", CATCH);
-      await p.begin("before");
-      p.cupAt(CATCH, 9);
-      await shot("h_c_begun", CATCH);
-      if (lens) return;
       await p.begin("before");
       lens.restart();
       p.rest();

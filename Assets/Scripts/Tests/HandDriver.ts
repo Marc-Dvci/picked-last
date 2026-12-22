@@ -31,6 +31,7 @@ export class HandDriver {
       left.makeGesture("relaxed", undefined, ms),
       right.makeGesture("relaxed", undefined, ms),
     ]);
+    this.alwaysDraw();
     for (const side of ["left", "right"] as Side[]) {
       const at = toVec(side === "left" ? leftAt : rightAt);
       const hand = LeafHandInteractor.get(side).hand;
@@ -40,6 +41,23 @@ export class HandDriver {
       const palm = this.palm(side);
       if (!palm) throw new Error("the " + side + " hand is not tracked");
       this.offset[side] = palm.sub(at);
+    }
+  }
+
+  /**
+   * InteractionKit skips a hand whose box is out of view, and works that box out for a hand lying flat. LEAF turns its
+   * hands upright, so the box lands beside the hand and the hand vanishes in view. Widen the test for these two only.
+   */
+  private alwaysDraw(): void {
+    for (const side of ["left", "right"] as Side[]) {
+      const visuals = (LeafHandInteractor.get(side) as any).handWrapper?.handVisuals;
+      const material: Material | undefined = visuals?.handMeshFull?.mainMaterial;
+      if (!material) continue;
+      for (let i = 0; i < material.getPassCount(); i++) {
+        const pass = material.getPass(i);
+        pass.frustumCullMode = FrustumCullMode.Extend;
+        pass.frustumCullPad = 100;
+      }
     }
   }
 
