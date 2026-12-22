@@ -1,11 +1,11 @@
 ---
-status: draft
+status: approved
 ---
 
 # Design brief: Picked Last
 
 ## The one spatial moment
-An adult who never learned to catch stands two metres from a wall at home. A spot glows on the wall. They keep their eyes on it, count to two, and throw. A red ball comes back in a slow arc with a ring around it, and they follow it into both hands. When they miss, the ball's path stays hanging in the air, and the stretch where they looked away is marked: "You looked away here, 0.4 s before it reached your hands."
+Someone who never learned to catch stands two metres from a wall at home. A spot glows on the wall. They keep their eyes on it, count to two, and throw. A red ball comes back in a slow arc with a ring around it, and they follow it into both hands. When they miss, the ball's path stays hanging in the air, and the stretch where they looked away is marked: "You looked away here, 0.4 s before it reached your hands."
 
 ## Why it belongs on glasses
 - Uses: draws in the world, leaves your body free, shares your view.
@@ -53,12 +53,11 @@ Each one can be checked in Lens Studio's preview.
 
 ## Out of scope
 - Tracking a real ball. With a real ball the Lens shows the spot, and the wearer says how it went.
-- Children: the lesson is for adults.
 - Aiming, throwing technique, catching from another person, progress across sessions.
 
 ## Risks and open questions
 - Head direction stands in for the eyes. People also move their eyes without moving their head, so the limits are generous (7 degrees for the spot, 13 for the ball).
-- The two trials behind the lesson were on children (30 and 21). They improved how well the children caught; the Lens itself has not been trialled.
+- The lesson follows two randomised trials with children who have dyspraxia (30 and 21 children): those taught where to look caught better.
 - Feel unproven: whether a virtual ball with no weight trains a real catch, hand tracking at the edge of view, delay.
 - A two-handed catch can't be tried with a mouse. It is shown with LEAF's simulated hands, and tested that way.
 
