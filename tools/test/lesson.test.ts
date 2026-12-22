@@ -137,9 +137,16 @@ describe("the lesson", () => {
     for (let i = 0; i < LEVELS.length * 2; i++) throwAndNext(l);
     expect(l.part).toBe("real");
     expect(l.release(hand, eye)).toBe(false);
+    lookAtSpot(l);
+    const real = l.update({ dt, eye, forward: normalize(sub(spot, eye)), palms: { left: null, right: null } });
+    expect(real.level).toMatchObject({ spot: 24, ring: 0 });
+    expect(real.spotFill).toBe(1);
     l.realBall(true);
     l.realBall(false);
     expect(l.tally("real")).toMatchObject({ throws: 2, caught: 1 });
+    const count = l.update({ dt, eye, forward: v3(0, 0, -1), palms: { left: null, right: null } });
+    expect(count.title).toBe("Real ball: caught 1 of 2");
+    expect(count.spotFill).toBeLessThan(0.1);
     l.finish();
     for (let i = 0; i < TEST_THROWS; i++) throwAndNext(l, { hands: i === 0 ? "none" : "both" });
     expect(l.part).toBe("results");

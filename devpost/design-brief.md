@@ -14,7 +14,7 @@ Someone who never learned to catch stands two metres from a wall at home. A spot
 ## Product or overlay
 - Type: product. The ball, the spot and the path are the experience; the wall is the wearer's own.
 - What the real version would sense: the wall in front of the wearer (World Query), both hands, and where the head points. Lenses get no eye position, so the Lens measures where the wearer is facing.
-- Stand-in for the preview: a clear stretch of the preview room's wall, given to the Lens as a plane at its measured position. Both hands are LEAF's simulated hands. A mouse click throws the ball.
+- Stand-in for the preview: a clear stretch of the preview room's wall, given to the Lens as a plane at its measured position: the north wall of the Sunlit Room, at z = -500 cm, facing +z. Both hands are LEAF's simulated hands. A mouse click throws the ball.
 
 ## Where things live
 - Where the user is looking during the main task: at the spot on the wall, then at the ball, then down at their hands.
@@ -33,6 +33,7 @@ Someone who never learned to catch stands two metres from a wall at home. A spot
 - Voice: none.
 
 ## When things show
+- Start: "Stand 2 m from a clear wall", with how far to step closer or back. At the right distance, a pinch starts the lesson.
 - First five throws: only the ball and a count. No spot, no ring, no advice.
 - Spot: shows during training while the wearer gets ready, and fills in 1.5 s while they face it. The ball can be thrown once it is full. It hides when the ball leaves the hand.
 - Ring: shows only while the ball is coming back.
@@ -65,7 +66,7 @@ Each one can be checked in Lens Studio's preview.
 - Build for SPECS so it runs and can be demonstrated in Lens Studio's preview. No SPECS device is available.
 - Use Spectacles Interaction Kit (SIK) and UI Kit for all interactions, so they work with the mouse in Interactive Preview and with LEAF.
 - Build any stand-in exactly as described above, and keep it obvious in the scene.
-- The logic already exists as plain TypeScript in `Assets/Scripts/Core/` (Lesson, Flight, Looking, Hands, Vec3), with tests in `tools/`. Do not reimplement it. One main component passes the head pose, the palms and the frame time to `Lesson.update` every frame, calls `release` on the throw and `next` on a pinch, and draws the returned view.
+- The logic already exists as plain TypeScript in `Assets/Scripts/Core/` (Standing, Lesson, Flight, Looking, Hands, Vec3), with tests in `tools/`. Do not reimplement it. One main component passes the head pose, the palms and the frame time to `Lesson.update` every frame, calls `release` on the throw and `next` on a pinch, and draws the returned view.
 - LEAF cannot move the preview camera, so give the main component a head-pose override for the scenarios.
 - Look: a school gym. The ball is a red rubber playground ball, the spot and ring are court-line yellow, the path is chalk white, and the unwatched stretch is dashed so it never relies on colour alone.
 - Use real-world scale in centimeters. Keep content inside the user's view during the main task.

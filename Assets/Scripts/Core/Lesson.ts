@@ -27,6 +27,8 @@ export const LEVELS: Level[] = [
 
 /** The ball used before and after training, so the two counts compare like with like. */
 export const TEST_LEVEL: Level = { pace: 0.8, ballRadius: 5, spot: 0, ring: 0 };
+/** With a real ball only the spot shows: the Lens cannot see the ball. */
+export const REAL_LEVEL: Level = { pace: 1, ballRadius: 0, spot: 24, ring: 0 };
 export const TEST_THROWS = 5;
 export const LOOK_SECONDS = 1.5;
 export const FOLLOW_ENOUGH = 0.8;
@@ -95,7 +97,8 @@ export class Lesson {
   constructor(private readonly place: Place, private readonly random: () => number) {}
 
   get current(): Level {
-    return this.part === "training" ? LEVELS[this.level] : TEST_LEVEL;
+    if (this.part === "real") return REAL_LEVEL;
+    return this.part === "training" ? LEVELS[Math.min(this.level, LEVELS.length - 1)] : TEST_LEVEL;
   }
 
   get canThrow(): boolean {
@@ -117,7 +120,7 @@ export class Lesson {
   }
 
   update(f: Frame): LessonView {
-    if (this.phase === "aim" && this.part === "training") {
+    if (this.phase === "aim" && (this.part === "training" || this.part === "real")) {
       this.hold.update(f.dt, offTargetDeg(f.eye, f.forward, this.place.spot) <= SPOT_LIMIT_DEG);
     } else if (this.phase === "flying" && this.flight && this.trace) {
       this.fly(f, this.flight, this.trace);
@@ -141,6 +144,7 @@ export class Lesson {
   realBall(caught: boolean): void {
     if (this.part !== "real") return;
     this.throws.push({ part: "real", level: -1, caught, hold: "none", followed: 0, lookedAway: null, handGap: null });
+    this.hold.reset();
   }
 
   /** From the real ball, or straight from training, to the last five throws. */
@@ -208,12 +212,11 @@ export class Lesson {
 
   private view(): LessonView {
     const last = this.phase === "shown" ? this.throws[this.throws.length - 1] : null;
-    const level = this.part === "training" ? LEVELS[Math.min(this.level, LEVELS.length - 1)] : TEST_LEVEL;
     const words = say(this, last);
     return {
       part: this.part,
       phase: this.phase,
-      level,
+      level: this.current,
       spotFill: this.hold.fill,
       canThrow: this.canThrow,
       ball: this.ball,
@@ -243,7 +246,10 @@ export function say(lesson: Lesson, last: Throw | null): [string, string] {
       "Facing the ball: " + percent(b.followed) + ", then " + percent(a.followed),
     ];
   }
-  if (lesson.part === "real") return ["Now a real, soft ball", "Look at the spot. Throw. Follow it into your hands."];
+  if (lesson.part === "real") {
+    const r = lesson.tally("real");
+    return [r.throws ? "Real ball: caught " + r.caught + " of " + r.throws : "Now a real, soft ball", "Look at the spot, throw, follow it in."];
+  }
   if (last) return verdict(last);
   if (lesson.phase === "flying") return ["", ""];
   const test = lesson.part === "before" || lesson.part === "after";
