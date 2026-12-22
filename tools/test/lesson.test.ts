@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOLLOW_ENOUGH, LEVELS, Lesson, SIDE_SPREAD, TEST_THROWS } from "../../Assets/Scripts/Core/Lesson";
+import { FOLLOW_ENOUGH, LEVELS, Lesson, ROW_NAMES, SIDE_SPREAD, TEST_THROWS } from "../../Assets/Scripts/Core/Lesson";
 import { V3, add, normalize, scale, sub, v3 } from "../../Assets/Scripts/Core/Vec3";
 
 const eye = v3(0, 0, 0);
@@ -12,6 +12,12 @@ interface Catcher {
   looksAway?: number;
   hands?: "both" | "one" | "none" | "low";
 }
+
+/** The words before a throw, with the head anywhere. */
+const words = (l: Lesson): string[] => {
+  const v = l.update({ dt: 0, eye, forward: v3(0, 0, -1), palms: { left: null, right: null } });
+  return [v.title, v.detail];
+};
 
 const lesson = (random = () => 0.5) => new Lesson({ spot, toWall: v3(0, 0, -1) }, random);
 
@@ -48,6 +54,17 @@ const toTraining = (l: Lesson) => {
 };
 
 describe("the lesson", () => {
+  it("says how to throw before the first throw, and only then", () => {
+    const l = lesson();
+    expect(words(l)).toEqual(["Throw 1 of 5", "Pinch the ball, then open your hand to throw."]);
+    throwAndNext(l);
+    expect(words(l)).toEqual(["Throw 2 of 5", "No help yet. Just throw and catch."]);
+  });
+
+  it("names the two rows of results", () => {
+    expect(ROW_NAMES).toEqual(["First five", "Last five"]);
+  });
+
   it("starts with five throws that show no spot, no ring and no advice", () => {
     const l = lesson();
     for (let i = 0; i < TEST_THROWS; i++) {

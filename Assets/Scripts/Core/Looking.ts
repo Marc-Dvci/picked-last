@@ -6,6 +6,8 @@ import { V3, angleDeg, sub } from "./Vec3";
 
 export const SPOT_LIMIT_DEG = 7;
 export const BALL_LIMIT_DEG = 13;
+/** A shorter glance off the ball, s, is noise and does not count. */
+export const AWAY_SECONDS = 0.08;
 
 export function offTargetDeg(eye: V3, forward: V3, target: V3): number {
   return angleDeg(forward, sub(target, eye));
@@ -62,7 +64,7 @@ export class FollowTrace {
   }
 
   /** Where the head left the ball for good or for at least `minSeconds`; null when it never did. */
-  lookedAway(minSeconds = 0.08): LookSample | null {
+  lookedAway(minSeconds = AWAY_SECONDS): LookSample | null {
     let start: LookSample | null = null;
     let run = 0;
     for (const s of this.samples) {
@@ -81,13 +83,28 @@ export class FollowTrace {
   /** The path cut into stretches that were watched and stretches that were not, sharing their end points. */
   stretches(): { onBall: boolean; points: V3[] }[] {
     const out: { onBall: boolean; points: V3[] }[] = [];
-    for (const s of this.samples) {
+    const watched = this.watched();
+    this.samples.forEach((s, i) => {
       const last = out[out.length - 1];
-      if (last && last.onBall === s.onBall) last.points.push(s.position);
+      if (last && last.onBall === watched[i]) last.points.push(s.position);
       else {
         const points = last ? [last.points[last.points.length - 1], s.position] : [s.position];
-        out.push({ onBall: s.onBall, points });
+        out.push({ onBall: watched[i], points });
       }
+    });
+    return out;
+  }
+
+  /** For each sample, whether it counts as watched: a glance away shorter than AWAY_SECONDS does. */
+  private watched(): boolean[] {
+    const out = this.samples.map((s) => s.onBall);
+    for (let i = 0; i < out.length; i++) {
+      if (out[i]) continue;
+      let end = i;
+      let seconds = 0;
+      while (end < out.length && !out[end]) seconds += this.samples[end++].dt;
+      if (seconds < AWAY_SECONDS) out.fill(true, i, end);
+      i = end;
     }
     return out;
   }

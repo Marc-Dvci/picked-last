@@ -30,6 +30,8 @@ export const TEST_LEVEL: Level = { pace: 0.8, ballRadius: 5, spot: 0, ring: 0 };
 /** With a real ball only the spot shows: the Lens cannot see the ball. */
 export const REAL_LEVEL: Level = { pace: 1, ballRadius: 0, spot: 24, ring: 0 };
 export const TEST_THROWS = 5;
+/** Beside the two rows of results. */
+export const ROW_NAMES: [string, string] = ["First five", "Last five"];
 export const LOOK_SECONDS = 1.5;
 export const FOLLOW_ENOUGH = 0.8;
 export const UP_AFTER = 2;
@@ -255,7 +257,8 @@ export function say(lesson: Lesson, last: Throw | null): [string, string] {
   const test = lesson.part === "before" || lesson.part === "after";
   if (test) {
     const n = lesson.tally(lesson.part).throws + 1;
-    return ["Throw " + n + " of " + TEST_THROWS, lesson.part === "before" ? "No help yet. Just throw and catch." : "No help this time."];
+    const before = n === 1 ? "Pinch the ball, then open your hand to throw." : "No help yet. Just throw and catch.";
+    return ["Throw " + n + " of " + TEST_THROWS, lesson.part === "before" ? before : "No help this time."];
   }
   return lesson.canThrow ? ["Throw", "Then follow the ball into your hands."] : ["Look at the spot", "Count to two."];
 }

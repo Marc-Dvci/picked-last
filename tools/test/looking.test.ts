@@ -53,4 +53,17 @@ describe("looking", () => {
     expect(s[1].points[0]).toEqual(s[0].points[s[0].points.length - 1]);
     expect(s[2].points[0]).toEqual(s[1].points[s[1].points.length - 1]);
   });
+
+  it("never shows a stretch as unwatched when it was too short to count as looking away", () => {
+    for (const pattern of ["oooxoooo", "ooooooox", "xooooooo"]) {
+      const t = trace(pattern);
+      expect(t.lookedAway()).toBeNull();
+      expect(t.stretches().map((p) => p.onBall)).toEqual([true]);
+      expect(t.stretches()[0].points).toHaveLength(8);
+    }
+  });
+
+  it("keeps the long stretch and drops the stray frame when both are there", () => {
+    expect(trace("oxoooxxx").stretches().map((p) => p.onBall)).toEqual([true, false]);
+  });
 });
