@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOLLOW_ENOUGH, LEVELS, Lesson, ROW_NAMES, SIDE_SPREAD, TEST_THROWS } from "../../Assets/Scripts/Core/Lesson";
+import { FOLLOW_ENOUGH, LEVELS, Lesson, ROW_NAMES, SIDE_LEAST, SIDE_SPREAD, TEST_THROWS } from "../../Assets/Scripts/Core/Lesson";
 import { V3, add, normalize, scale, sub, v3 } from "../../Assets/Scripts/Core/Vec3";
 
 const eye = v3(0, 0, 0);
@@ -188,5 +188,24 @@ describe("the lesson", () => {
     l.release(scale(hand, 1), eye);
     l.next();
     expect(l.phase).toBe("flying");
+  });
+
+  it("never brings the ball straight back at the face, where its path cannot be read", () => {
+    const side = (r: number): number => {
+      const l = lesson(() => r);
+      l.release(hand, eye);
+      const seen: number[] = [];
+      for (let i = 0; i < 1000 && l.phase === "flying"; i++) {
+        const v = l.update({ dt, eye, forward: v3(0, 0, -1), palms: { left: null, right: null } });
+        if (v.ball && v.ball.leg === "back") seen.push(v.ball.position.x);
+      }
+      return seen[seen.length - 1];
+    };
+    for (const r of [0, 0.3, 0.49, 0.5, 0.51, 0.7, 1]) {
+      expect(Math.abs(side(r))).toBeGreaterThan(SIDE_LEAST - 1);
+      expect(Math.abs(side(r))).toBeLessThan(SIDE_SPREAD + 1);
+    }
+    expect(side(0.49)).toBeLessThan(0);
+    expect(side(0.5)).toBeGreaterThan(0);
   });
 });

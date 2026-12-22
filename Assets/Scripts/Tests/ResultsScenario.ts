@@ -59,12 +59,13 @@ export class ResultsScenario extends Scenario {
         const f = await p.throwBall(follow, n < 4 ? v3(0, 0, 0) : null);
         expect(f.spotSeen || f.ringSeen).toBe(false);
         p.lookAt(SPOT);
+        // The last pinch brings the results, which are timed below: from here on the clock runs as it does for a wearer.
+        if (n === 4) p.lens.clockSpeed = 1;
         await p.pinch();
       }
       expect(p.view.part).toBe("results");
       // The balls come one after the other, the first row first, in about a second and a half; with the clock stopped none comes.
       const come = (): number[] => s.tokens.map((r) => r.filter((t) => t.caught.visible || t.missed.visible).length);
-      p.lens.clockSpeed = 1;
       await p.until("the first row", () => come()[0] >= 3);
       expect(come()[1]).toBe(0);
       p.lens.clockSpeed = 0;

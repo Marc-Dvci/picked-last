@@ -4,6 +4,7 @@
 import { LeafHandInteractor } from "Leaf.lspkg/Interactors/interactor/LeafTwoHandInteractor";
 import { nextFrame } from "Leaf.lspkg/Utils/common/Utils";
 import { IK } from "InteractionKit.lspkg/IK";
+import { SIDE_LEAST } from "../Core/Lesson";
 import type { LessonView, Part } from "../Core/Lesson";
 import { DEG, V3, add, distance, length, scale, sub, v3 } from "../Core/Vec3";
 import type { Drawn } from "../Lens/Drawn";
@@ -14,7 +15,7 @@ import { HandDriver } from "./HandDriver";
 export const EYE = v3(0, 0, -300);
 export const SPOT = v3(0, 10, -500);
 /** Where the ball comes back to with the random source fixed at 0.5. */
-export const CATCH = v3(0, -22, -350);
+export const CATCH = v3(SIDE_LEAST, -22, -350);
 const REST: [V3, V3] = [v3(-17, -30, -352), v3(17, -30, -352)];
 
 const plain = (p: vec3): V3 => v3(p.x, p.y, p.z);
@@ -170,8 +171,9 @@ export class Player {
       const target = look(ball, view);
       if (target) this.lookAt(target);
       if (goal) {
-        // The hands come up over half a second and are there a little early, as a catcher's are.
-        const left = view.ball ? (view.ball.untilCatch - 0.15) / 0.5 : 1;
+        // The hands come up over half a second and are there a little early, as a catcher's are. Early is in real time:
+        // with the lesson's clock running fast, a slow frame must not make them late.
+        const left = view.ball ? (view.ball.untilCatch - 0.15 * Math.max(1, lens.clockSpeed)) / 0.5 : 1;
         const k = 1 - Math.max(0, Math.min(1, left));
         const rest = v3(0, REST[0].y, REST[0].z);
         hands = v3(rest.x + (goal.x - rest.x) * k, rest.y + (goal.y - rest.y) * k, rest.z + (goal.z - rest.z) * k);

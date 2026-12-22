@@ -38,6 +38,8 @@ export const UP_AFTER = 2;
 export const DOWN_AFTER = 2;
 /** How far to the side the ball may come back, cm, so it has to be watched. */
 export const SIDE_SPREAD = 16;
+/** And at least this far: a ball that comes straight at the face leaves a path that cannot be read. */
+export const SIDE_LEAST = 8;
 
 export interface Throw {
   part: Part;
@@ -164,7 +166,8 @@ export class Lesson {
   }
 
   private catchPoint(eye: V3): V3 {
-    const side = (this.random() * 2 - 1) * SIDE_SPREAD;
+    const way = this.random() * 2 - 1;
+    const side = (way < 0 ? -1 : 1) * SIDE_LEAST + way * (SIDE_SPREAD - SIDE_LEAST);
     const n = this.place.toWall;
     // 50 cm ahead and 22 cm below the eyes: hands in front of the chest, where they can be seen.
     return v3(eye.x + n.x * 50 - n.z * side, eye.y - 22, eye.z + n.z * 50 + n.x * side);

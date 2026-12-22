@@ -66,7 +66,7 @@ export class TwoHandCatchScenario extends Scenario {
         p.lookAt(SPOT);
         await p.pinch();
         await p.face();
-        await p.throwBall(follow, v3(side, 0, 0));
+        await p.throwBall(follow, v3(side - CATCH.x, 0, 0));
         expect(p.title).toBe("Caught");
         expect(p.overWords()).toBe("");
         expect(p.wordsAbove(drawnAt(s.ball))).toBe(true);
