@@ -5,6 +5,8 @@
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
+    - !<own> 3b4040ae-596e-45a9-b106-e3c8ede37345
+    - !<own> 455f8f7f-cd0a-40c2-8420-fc6e38a2266d
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -746,6 +748,21 @@
     - !<own> 264571d0-f879-411b-8deb-ff6d9921317f
   Components:
     []
+- !<SceneObject/3b4040ae-596e-45a9-b106-e3c8ede37345>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 45b82e5f-cb5d-4bff-92da-cadaa1554379
 - !<SceneObject/3b4f5057-b516-4d3b-9c8d-14c81af2f505>
   PrefabRemaps:
     []
@@ -821,6 +838,37 @@
     []
   Components:
     []
+- !<SceneObject/455f8f7f-cd0a-40c2-8420-fc6e38a2266d>
+  PrefabRemaps:
+    []
+  Name: ScenarioRunner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7722e29b-22ee-4594-9d5a-63767b096e7f
+- !<ScriptComponent/45b82e5f-cb5d-4bff-92da-cadaa1554379>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  ScriptAsset: !<reference> fd935317-6a75-4409-9678-126eeaaf70b5
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/46b79537-a269-46f1-9483-500d7a4170d6>
   PrefabRemaps:
     []
@@ -1146,6 +1194,22 @@
     - !<own> 241be3d8-6f45-47d7-8b71-53778e375dc2
   Components:
     []
+- !<ScriptComponent/7722e29b-22ee-4594-9d5a-63767b096e7f>
+  PrefabRemaps:
+    []
+  Name: ScenarioRunner
+  Enabled: true
+  ScriptAsset: !<reference> 65ba1958-265e-4b9b-9299-48dbbd4481b2
+  ScriptInputsDefault:
+    run: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      run: ""
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/77a79970-63f4-4c7c-984a-539d2ef0c92a>
   PrefabRemaps:
     []
