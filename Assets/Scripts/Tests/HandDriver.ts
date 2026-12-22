@@ -13,6 +13,7 @@ const toVec = (p: V3): vec3 => new vec3(p.x, p.y, p.z);
 
 export class HandDriver {
   private readonly offset: Record<Side, vec3> = { left: vec3.zero(), right: vec3.zero() };
+  private readonly placed: Record<Side, V3 | null> = { left: null, right: null };
 
   palm(side: Side): vec3 | null {
     return IK.HandInputData.getHand(side).getPalmCenter();
@@ -31,7 +32,6 @@ export class HandDriver {
       left.makeGesture("relaxed", undefined, ms),
       right.makeGesture("relaxed", undefined, ms),
     ]);
-    this.alwaysDraw();
     for (const side of ["left", "right"] as Side[]) {
       const at = toVec(side === "left" ? leftAt : rightAt);
       const hand = LeafHandInteractor.get(side).hand;
@@ -44,25 +44,17 @@ export class HandDriver {
     }
   }
 
-  /**
-   * InteractionKit skips a hand whose box is out of view, and works that box out for a hand lying flat. LEAF turns its
-   * hands upright, so the box lands beside the hand and the hand vanishes in view. Widen the test for these two only.
-   */
-  private alwaysDraw(): void {
+  /** Keeps the palms where they were put. LEAF's hands hang from the camera, so they would swing round with the head. */
+  stay(): void {
     for (const side of ["left", "right"] as Side[]) {
-      const visuals = (LeafHandInteractor.get(side) as any).handWrapper?.handVisuals;
-      const material: Material | undefined = visuals?.handMeshFull?.mainMaterial;
-      if (!material) continue;
-      for (let i = 0; i < material.getPassCount(); i++) {
-        const pass = material.getPass(i);
-        pass.frustumCullMode = FrustumCullMode.Extend;
-        pass.frustumCullPad = 100;
-      }
+      const at = this.placed[side];
+      if (at) this.place(side, at);
     }
   }
 
   /** Puts a palm at a point this frame. */
   place(side: Side, at: V3): void {
+    this.placed[side] = at;
     LeafHandInteractor.get(side).hand.setPosition(toVec(at).sub(this.offset[side]), 0);
   }
 }

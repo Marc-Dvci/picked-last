@@ -101,12 +101,16 @@ export class Player {
   }
 
   async wait(seconds: number): Promise<void> {
-    for (let t = 0; t < seconds; t += getDeltaTime()) await nextFrame();
+    for (let t = 0; t < seconds; t += getDeltaTime()) {
+      this.hands.stay();
+      await nextFrame();
+    }
   }
 
   async until(what: string, test: () => boolean, seconds = 4): Promise<void> {
     for (let t = 0; !test(); t += getDeltaTime()) {
       if (t > seconds) throw new Error("waited too long for " + what);
+      this.hands.stay();
       await nextFrame();
     }
   }
