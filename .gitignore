@@ -1,0 +1,32 @@
+# Lens Studio generated / local
+Cache/
+Workspaces/
+PluginsUserPreferences/
+Support/
+BackUp/
+*.lock
+/jsconfig.json
+/tsconfig.json
+.vscode/
+/spk_debug_key.pem
+leaf_plugin_settings.json
+ls-live-instance.json*
+.virtual-scene.json
+.DS_Store
+/Plugins/
+
+# Agent tooling installed per machine
+.mcp.json
+.cursor/
+.codex/
+.claude/
+.clad/
+.agents/
+agent/
+
+# Tools
+tools/node_modules/
+tools/coverage/
+
+# Installed by the Lens Studio MCP preview tools; the Lens does not use them
+/Packages/AiPreviewAgent*.lspkg*
